@@ -1,0 +1,25 @@
+# CRM contact records -> PLACEHOLDER
+#
+# Email, phone and notes are optional by design. A mean email is nonsense and
+# dropping would discard perfectly valid customers, so a sentinel is what you
+# would actually use -- and it stays visible downstream.
+
+input:  {file: data/customer_contacts.csv}
+output: {dir: output/customer_contacts}
+
+pipeline:                       # IDENTICAL IN ALL FIVE CONFIGS
+  normalize_nulls: true
+  clean_headers: {style: snake}
+  clean_whitespace: true
+  drop_empties: {rows: true, columns: true, constants: false}
+  coerce_types: {enabled: true, on_error: leave}
+  drop_duplicates: {subset: null, keep: most_complete}
+
+missing:                        # THE ONLY SECTION THAT VARIES
+  default: leave
+  method: placeholder
+  columns:
+    email_address: {strategy: placeholder, value: NOT_PROVIDED}
+    phone:         {strategy: placeholder, value: NOT_PROVIDED}
+    company:       {strategy: placeholder, value: UNKNOWN}
+    notes:         {strategy: placeholder, value: NONE}

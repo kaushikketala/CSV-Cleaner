@@ -1,0 +1,22 @@
+# Survey export -> DROP
+#
+# You cannot invent a respondent. A response with no ID or no satisfaction score
+# is not salvageable, so standard practice is to drop it rather than fabricate data.
+
+input:  {file: data/survey_responses.csv}
+output: {dir: output/survey_responses}
+
+pipeline:                       # IDENTICAL IN ALL FIVE CONFIGS
+  normalize_nulls: true
+  clean_headers: {style: snake}
+  clean_whitespace: true
+  drop_empties: {rows: true, columns: true, constants: false}
+  coerce_types: {enabled: true, on_error: leave}
+  drop_duplicates: {subset: null, keep: most_complete}
+
+missing:                        # THE ONLY SECTION THAT VARIES
+  default: leave
+  method: drop
+  columns:
+    respondent_id:      {strategy: drop}
+    satisfaction_score: {strategy: drop}

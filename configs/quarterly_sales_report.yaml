@@ -1,0 +1,23 @@
+# BI tool export with merged cells -> FORWARD FILL
+#
+# The group label is printed once and the blanks beneath it literally mean
+# "same as above". Forward fill recovers the author's intent; it is not a guess.
+
+input:  {file: data/quarterly_sales_report.csv}
+output: {dir: output/quarterly_sales_report}
+
+pipeline:                       # IDENTICAL IN ALL FIVE CONFIGS
+  normalize_nulls: true
+  clean_headers: {style: snake}
+  clean_whitespace: true
+  drop_empties: {rows: true, columns: true, constants: false}
+  coerce_types: {enabled: true, on_error: leave}
+  drop_duplicates: {subset: null, keep: most_complete}
+
+missing:                        # THE ONLY SECTION THAT VARIES
+  default: leave
+  method: ffill
+  columns:
+    region:  {strategy: ffill, sort_by: [_row_order]}
+    # grouped by region, so West's quarter can never leak up from South
+    quarter: {strategy: ffill, sort_by: [_row_order], group_by: [region]}

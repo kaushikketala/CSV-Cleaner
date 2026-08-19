@@ -1,0 +1,24 @@
+# Device telemetry -> BACKWARD FILL
+#
+# Firmware and calibration metadata are only written once the device registers
+# with the gateway, so the LEADING rows of each device are blank -- and the
+# metadata applies retroactively to those readings. ffill structurally cannot
+# reach them; bfill is the only correct option.
+
+input:  {file: data/sensor_readings.csv}
+output: {dir: output/sensor_readings}
+
+pipeline:                       # IDENTICAL IN ALL FIVE CONFIGS
+  normalize_nulls: true
+  clean_headers: {style: snake}
+  clean_whitespace: true
+  drop_empties: {rows: true, columns: true, constants: false}
+  coerce_types: {enabled: true, on_error: leave}
+  drop_duplicates: {subset: null, keep: most_complete}
+
+missing:                        # THE ONLY SECTION THAT VARIES
+  default: leave
+  method: bfill
+  columns:
+    firmware_version:   {strategy: bfill, sort_by: [timestamp], group_by: [device_id]}
+    calibration_factor: {strategy: bfill, sort_by: [timestamp], group_by: [device_id]}

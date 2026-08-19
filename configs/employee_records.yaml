@@ -1,0 +1,27 @@
+# HR records -> STATISTICAL (median / mean / mode)
+#
+# Salary and age gaps are genuinely random and the columns have real central
+# tendency, so imputation is standard. salary_usd carries a deliberate outlier
+# (900000) so mean != median -- which is why median is the safer default.
+# department and performance_rating are low-cardinality, so mode.
+
+input:  {file: data/employee_records.csv}
+output: {dir: output/employee_records}
+
+pipeline:                       # IDENTICAL IN ALL FIVE CONFIGS
+  normalize_nulls: true
+  clean_headers: {style: snake}
+  clean_whitespace: true
+  drop_empties: {rows: true, columns: true, constants: false}
+  coerce_types: {enabled: true, on_error: leave}
+  drop_duplicates: {subset: null, keep: most_complete}
+
+missing:                        # THE ONLY SECTION THAT VARIES
+  default: leave
+  method: statistic
+  columns:
+    # per-department median, not the outlier-inflated global mean
+    salary_usd:         {strategy: statistic, method: median, group_by: [department]}
+    age:                {strategy: statistic, method: median}
+    department:         {strategy: statistic, method: mode}
+    performance_rating: {strategy: statistic, method: mode}
